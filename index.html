@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #bb86fc;
+            --on-background-color: #e0e0e0;
+            --on-surface-color: #ffffff;
+            --border-color: #333333;
+            --user-message-bg: #3700b3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--on-background-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            height: 90vh;
+            max-height: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 1.5rem 1.5rem 0;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--on-surface-color);
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: var(--on-background-color);
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0 1.5rem;
+            gap: 1rem;
+            overflow: hidden;
+        }
+        
+        #chat-history {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-right: 0.5rem; /* For scrollbar */
+        }
+        
+        .message-bubble {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        
+        .bot-message {
+            background-color: var(--background-color);
+            align-self: flex-start;
+        }
+        
+        .user-message {
+            background-color: var(--user-message-bg);
+            color: var(--on-surface-color);
+            align-self: flex-end;
+        }
+
+        .error-message {
+            background-color: #5d1c1c;
+            color: #ffcdd2;
+            align-self: flex-start;
+        }
+        
+        .typing-indicator {
+            align-self: flex-start;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background-color: var(--on-background-color);
+            border-radius: 50%;
+            display: inline-block;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        #chat-form {
+            display: flex;
+            gap: 0.75rem;
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        #chat-input {
+            flex-grow: 1;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--background-color);
+            color: var(--on-background-color);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #chat-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(187, 134, 252, 0.25);
+        }
+
+        #send-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem;
+            width: 50px;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--primary-color);
+            color: #000000;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #send-btn:hover:not(:disabled) {
+            background-color: #a968f7;
+        }
+
+        #send-btn:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        #send-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Student Portal</h1>
+            <p>Your AI-powered academic assistant.</p>
+        </header>
+
+        <main>
+            <div id="chat-history" role="log" aria-live="polite"></div>
+            <div id="typing-indicator" class="typing-indicator" style="display: none;">
+                <span></span><span></span><span></span>
+            </div>
+        </main>
+
+        <form id="chat-form" aria-label="Chat Input Form">
+            <input type="text" id="chat-input" placeholder="Ask about any subject..." aria-label="Your message" autocomplete="off">
+            <button id="send-btn" type="submit" aria-label="Send Message">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" /></svg>
+            </button>
+        </form>
+    </div>
+
+    <script type="module">
+        import OpenAI from "https://esm.run/openai";
+
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatHistory = document.getElementById('chat-history');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        let openai;
+        let chatHistoryMessages = [];
+
+        function scrollChatToBottom() {
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function addMessage(sender, message, type = 'bot') {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message-bubble');
+            
+            if (sender === 'user') {
+                messageDiv.classList.add('user-message');
+            } else {
+                 messageDiv.classList.add(type === 'error' ? 'error-message' : 'bot-message');
+            }
+            
+            // Basic markdown for bold text **text** -> <strong>text</strong>
+            message = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            messageDiv.innerHTML = message;
+            chatHistory.appendChild(messageDiv);
+            scrollChatToBottom();
+        }
+        
+        function setTyping(isTyping) {
+             typingIndicator.style.display = isTyping ? 'flex' : 'none';
+             if(isTyping) scrollChatToBottom();
+        }
+
+        try {
+            openai = new OpenAI({
+              baseURL: "https://openrouter.ai/api/v1",
+              apiKey: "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",
+              dangerouslyAllowBrowser: true, // Necessary for client-side usage
+              defaultHeaders: {
+                "HTTP-Referer": window.location.href,
+                "X-Title": "Student Portal", 
+              },
+            });
+            
+            const systemPrompt = 'You are a friendly and helpful academic assistant for a university student. Your goal is to provide clear, concise, and accurate information on a wide range of academic subjects. Be encouraging and supportive.';
+            chatHistoryMessages.push({ role: 'system', content: systemPrompt });
+
+            addMessage('bot', "Hello! I'm your AI assistant. How can I help you with your studies today?");
+        } catch (error) {
+            console.error("Initialization error:", error);
+            addMessage('bot', "Configuration error: The AI assistant could not be initialized. Please check the API configuration.", "error");
+            chatInput.disabled = true;
+            sendBtn.disabled = true;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!openai) {
+                addMessage('bot', "The chat is not initialized. Please check the configuration.", "error");
+                return;
+            }
+
+            const userMessage = chatInput.value.trim();
+            if (!userMessage) return;
+
+            addMessage('user', userMessage);
+            chatInput.value = '';
+            sendBtn.disabled = true;
+            setTyping(true);
+            
+            chatHistoryMessages.push({ role: 'user', content: userMessage });
+            
+            try {
+                const completion = await openai.chat.completions.create({
+                    model: "deepseek/deepseek-r1-0528-qwen3-8b:free",
+                    messages: chatHistoryMessages,
+                });
+
+                const botResponse = completion.choices[0].message;
+                const botResponseText = botResponse.content;
+                
+                if (botResponseText) {
+                    chatHistoryMessages.push({ role: 'assistant', content: botResponseText });
+                    addMessage('bot', botResponseText);
+                } else {
+                    addMessage('bot', "I seem to have received an empty response. Could you try asking in a different way?", "error");
+                }
+            } catch (error) {
+                console.error("API call failed:", error);
+                addMessage('bot', "Sorry, I encountered an error and couldn't process your request. Please try again.", "error");
+                 // To prevent a runaway conversation on error, remove the last user message from history
+                chatHistoryMessages.pop();
+            } finally {
+                setTyping(false);
+                sendBtn.disabled = false;
+                chatInput.focus();
+            }
+        });
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
